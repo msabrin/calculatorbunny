@@ -26,20 +26,14 @@ const STICKERS = [
 // ─── SVG Bunny Sticker ───────────────────────────────────────────────────────
 function BunnySvg() {
   return (
-    <svg
-      viewBox="0 0 120 100"
-      xmlns="http://www.w3.org/2000/svg"
-      style={{ overflow: 'visible' }}
-    >
+    <svg viewBox="0 0 120 100" xmlns="http://www.w3.org/2000/svg" style={{ overflow: 'visible' }}>
       <ellipse cx="60" cy="85" rx="32" ry="8" fill="rgba(244,114,182,0.25)" />
       <ellipse cx="38" cy="35" rx="9" ry="26" fill="#fce7f3" stroke="#f9a8d4" strokeWidth="1.5"
         transform="rotate(-12 38 55)" />
-      <ellipse cx="38" cy="35" rx="5" ry="18" fill="#fbcfe8"
-        transform="rotate(-12 38 55)" />
+      <ellipse cx="38" cy="35" rx="5" ry="18" fill="#fbcfe8" transform="rotate(-12 38 55)" />
       <ellipse cx="82" cy="35" rx="9" ry="26" fill="#fce7f3" stroke="#f9a8d4" strokeWidth="1.5"
         transform="rotate(12 82 55)" />
-      <ellipse cx="82" cy="35" rx="5" ry="18" fill="#fbcfe8"
-        transform="rotate(12 82 55)" />
+      <ellipse cx="82" cy="35" rx="5" ry="18" fill="#fbcfe8" transform="rotate(12 82 55)" />
       <ellipse cx="60" cy="88" rx="28" ry="14" fill="#fce7f3" stroke="#f9a8d4" strokeWidth="1.5" />
       <ellipse cx="33" cy="80" rx="8" ry="5" fill="#fce7f3" stroke="#f9a8d4" strokeWidth="1.2"
         transform="rotate(-20 33 80)" />
@@ -55,8 +49,7 @@ function BunnySvg() {
       <circle cx="55.5" cy="62.5" r="0.9" fill="white" />
       <circle cx="71.5" cy="62.5" r="0.9" fill="white" />
       <ellipse cx="60" cy="69" rx="2.5" ry="1.8" fill="#f9a8d4" />
-      <path d="M57 71.5 Q60 74.5 63 71.5" stroke="#f9a8d4" strokeWidth="1.2" fill="none"
-        strokeLinecap="round" />
+      <path d="M57 71.5 Q60 74.5 63 71.5" stroke="#f9a8d4" strokeWidth="1.2" fill="none" strokeLinecap="round" />
       <text x="18" y="28" fontSize="10" fill="#f472b6" opacity="0.8">✦</text>
       <text x="88" y="28" fontSize="10" fill="#c084fc" opacity="0.8">✦</text>
     </svg>
@@ -85,8 +78,8 @@ function useMouseTrail(canvasRef) {
         const speed = 0.6 + Math.random() * 2.4;
         particles.push({
           x, y,
-          vx: Math.cos(angle) * speed,
-          vy: Math.sin(angle) * speed - 1.8,
+          vx:    Math.cos(angle) * speed,
+          vy:    Math.sin(angle) * speed - 1.8,
           alpha: 0.9 + Math.random() * 0.1,
           size:  2 + Math.random() * 4.5,
           color: TRAIL_PALETTE[Math.floor(Math.random() * TRAIL_PALETTE.length)],
@@ -101,26 +94,23 @@ function useMouseTrail(canvasRef) {
     const tick = () => {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       particles = particles.filter(p => p.alpha > 0.02);
-
       for (const p of particles) {
         ctx.save();
-        ctx.globalAlpha  = p.alpha;
-        ctx.shadowBlur   = 16;
-        ctx.shadowColor  = p.color;
-        ctx.fillStyle    = p.color;
+        ctx.globalAlpha = p.alpha;
+        ctx.shadowBlur  = 16;
+        ctx.shadowColor = p.color;
+        ctx.fillStyle   = p.color;
         ctx.beginPath();
         ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
         ctx.fill();
         ctx.restore();
-
-        p.x  += p.vx;
-        p.y  += p.vy;
-        p.vy += 0.06;
-        p.vx *= 0.985;
+        p.x    += p.vx;
+        p.y    += p.vy;
+        p.vy   += 0.06;
+        p.vx   *= 0.985;
         p.alpha -= p.decay;
         p.size  *= 0.97;
       }
-
       animId = requestAnimationFrame(tick);
     };
     tick();
@@ -141,6 +131,7 @@ function useCalculator() {
   const [operator,   setOperator]   = useState(null);
   const [waitNext,   setWaitNext]   = useState(false);
   const [justEvaled, setJustEvaled] = useState(false);
+  const [history,    setHistory]    = useState([]);
 
   const inputDigit = useCallback((digit) => {
     if (waitNext) {
@@ -188,6 +179,14 @@ function useCalculator() {
     const previous  = prevValue !== null ? prevValue : current;
     const result    = compute(previous, current, operator);
     const resultStr = formatResult(result);
+
+    if (resultStr !== 'Error' && resultStr !== '∞') {
+      setHistory(prev =>
+        [{ id: Date.now() + Math.random(), expression: `${previous} ${operator} ${current}`, result: resultStr },
+          ...prev].slice(0, 30)
+      );
+    }
+
     setEquation(`${previous} ${operator} ${current} =`);
     setDisplay(resultStr);
     setPrevValue(null);
@@ -205,17 +204,35 @@ function useCalculator() {
     setJustEvaled(false);
   }, []);
 
-  const toggleSign  = useCallback(() => { setDisplay(prev => String(parseFloat(prev) * -1)); }, []);
-  const percentage  = useCallback(() => { setDisplay(prev => String(parseFloat(prev) / 100)); }, []);
-  const backspace   = useCallback(() => {
+  const toggleSign = useCallback(() => {
+    setDisplay(prev => String(parseFloat(prev) * -1));
+  }, []);
+
+  const percentage = useCallback(() => {
+    setDisplay(prev => String(parseFloat(prev) / 100));
+  }, []);
+
+  const backspace = useCallback(() => {
     if (waitNext || justEvaled) return;
     setDisplay(prev => prev.length > 1 ? prev.slice(0, -1) : '0');
   }, [waitNext, justEvaled]);
+
+  const loadResult = useCallback((value) => {
+    setDisplay(String(value));
+    setEquation('');
+    setPrevValue(null);
+    setOperator(null);
+    setWaitNext(false);
+    setJustEvaled(true);
+  }, []);
+
+  const clearHistory = useCallback(() => setHistory([]), []);
 
   return {
     display, equation, operator, waitNext,
     inputDigit, inputDecimal, handleOperator,
     evaluate, clear, toggleSign, percentage, backspace,
+    history, loadResult, clearHistory,
   };
 }
 
@@ -265,13 +282,180 @@ function CalcButton({ label, onClick, variant = 'number', wide = false, active =
   );
 }
 
+// ─── History Panel ───────────────────────────────────────────────────────────
+function HistoryPanel({ history, onLoad, onClear }) {
+  return (
+    <motion.div
+      className="calc-glass rounded-3xl"
+      style={{
+        width:         260,
+        padding:       '20px 14px 16px',
+        display:       'flex',
+        flexDirection: 'column',
+        maxHeight:     560,
+        position:      'relative',
+        overflow:      'hidden',
+      }}
+      initial={{ opacity: 0, x: 24, scale: 0.95 }}
+      animate={{ opacity: 1, x: 0,  scale: 1    }}
+      exit={{ opacity: 0,    x: 24, scale: 0.95 }}
+      transition={{ type: 'spring', stiffness: 280, damping: 26 }}
+    >
+      {/* Top accent line */}
+      <div
+        style={{
+          position:   'absolute',
+          top: 0, left: 24, right: 24, height: 1,
+          borderRadius: 9999,
+          background: 'linear-gradient(90deg, transparent, rgba(255,255,255,0.9), transparent)',
+        }}
+      />
+
+      {/* Header */}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
+        <span style={{
+          fontFamily:    'Outfit, sans-serif',
+          fontSize:      11,
+          fontWeight:    700,
+          letterSpacing: '0.1em',
+          textTransform: 'uppercase',
+          color:         '#831843',
+        }}>
+          ✦ History
+        </span>
+        <AnimatePresence>
+          {history.length > 0 && (
+            <motion.button
+              onClick={onClear}
+              initial={{ opacity: 0, scale: 0.8 }}
+              animate={{ opacity: 1, scale: 1   }}
+              exit={{ opacity: 0,    scale: 0.8 }}
+              whileHover={{ scale: 1.06 }}
+              whileTap={{ scale: 0.93 }}
+              style={{
+                background:   'rgba(255,255,255,0.1)',
+                border:       '1px solid rgba(255,255,255,0.22)',
+                borderRadius: 8,
+                padding:      '3px 9px',
+                fontSize:     10,
+                fontFamily:   'Outfit, sans-serif',
+                letterSpacing:'0.06em',
+                color:        '#9f1239',
+                cursor:       'pointer',
+              }}
+            >
+              Clear all
+            </motion.button>
+          )}
+        </AnimatePresence>
+      </div>
+
+      {/* Corner sparkles */}
+      <div style={{ position: 'absolute', top: 12, right: 12, fontSize: 14, opacity: 0.35, color: '#d8b4fe' }}>✦</div>
+
+      {/* Empty state */}
+      {history.length === 0 ? (
+        <motion.div
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          style={{
+            flex:       1,
+            display:    'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap:        10,
+            padding:    '24px 0',
+          }}
+        >
+          <span style={{ fontSize: 36 }}>🐰</span>
+          <span style={{
+            fontFamily: 'Outfit, sans-serif',
+            fontSize:   12,
+            color:      '#9d174d',
+            textAlign:  'center',
+            lineHeight: 1.5,
+          }}>
+            No calculations yet.<br />Press <strong style={{ color: '#831843' }}>=</strong> to save one.
+          </span>
+        </motion.div>
+      ) : (
+        /* History list */
+        <div style={{ overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 7 }}>
+          <AnimatePresence initial={false}>
+            {history.map((item, i) => (
+              <motion.button
+                key={item.id}
+                onClick={() => onLoad(item.result)}
+                initial={{ opacity: 0, y: -12, scale: 0.96 }}
+                animate={{ opacity: 1, y: 0,   scale: 1    }}
+                exit={{ opacity: 0,    y: -8,  scale: 0.96 }}
+                transition={{ duration: 0.22, delay: i < 5 ? i * 0.04 : 0 }}
+                whileHover={{ scale: 1.02, background: 'rgba(255,255,255,0.2)' }}
+                whileTap={{ scale: 0.97 }}
+                style={{
+                  background:   'rgba(255,255,255,0.11)',
+                  border:       '1px solid rgba(255,255,255,0.18)',
+                  borderRadius: 12,
+                  padding:      '9px 12px',
+                  textAlign:    'right',
+                  cursor:       'pointer',
+                  width:        '100%',
+                  flexShrink:   0,
+                }}
+              >
+                <div style={{
+                  fontFamily:    'Outfit, sans-serif',
+                  fontSize:      11,
+                  color:         '#9d174d',
+                  letterSpacing: '0.02em',
+                  marginBottom:  3,
+                  whiteSpace:    'nowrap',
+                  overflow:      'hidden',
+                  textOverflow:  'ellipsis',
+                }}>
+                  {item.expression} =
+                </div>
+                <div style={{
+                  fontFamily:    'Outfit, sans-serif',
+                  fontSize:      22,
+                  fontWeight:    700,
+                  color:         '#1e0b2e',
+                  lineHeight:    1.1,
+                  letterSpacing: '-0.5px',
+                }}>
+                  {item.result}
+                </div>
+              </motion.button>
+            ))}
+          </AnimatePresence>
+        </div>
+      )}
+
+      {/* Bottom label */}
+      <div style={{ marginTop: 12, textAlign: 'center' }}>
+        <span style={{
+          fontFamily:    'Outfit, sans-serif',
+          fontSize:      10,
+          fontWeight:    500,
+          letterSpacing: '0.08em',
+          textTransform: 'uppercase',
+          color:         '#be185d',
+        }}>
+          tap to restore
+        </span>
+      </div>
+    </motion.div>
+  );
+}
+
 // ─── Main Calculator ─────────────────────────────────────────────────────────
 export default function Calculator() {
-  const calc      = useCalculator();
-  const canvasRef = useRef(null);
+  const calc         = useCalculator();
+  const canvasRef    = useRef(null);
+  const [showHistory, setShowHistory] = useState(false);
   useMouseTrail(canvasRef);
 
-  // Bunny pop-up state
   const [clickedBunnies, setClickedBunnies] = useState([]);
 
   const spawnBunny = useCallback((x, y) => {
@@ -287,10 +471,10 @@ export default function Calculator() {
   useEffect(() => {
     const handler = (e) => {
       if      (e.key >= '0' && e.key <= '9') calc.inputDigit(e.key);
-      else if (e.key === '.')                 calc.inputDecimal();
-      else if (e.key === '+')                 calc.handleOperator('+');
-      else if (e.key === '-')                 calc.handleOperator('−');
-      else if (e.key === '*')                 calc.handleOperator('×');
+      else if (e.key === '.')                  calc.inputDecimal();
+      else if (e.key === '+')                  calc.handleOperator('+');
+      else if (e.key === '-')                  calc.handleOperator('−');
+      else if (e.key === '*')                  calc.handleOperator('×');
       else if (e.key === '/') { e.preventDefault(); calc.handleOperator('÷'); }
       else if (e.key === 'Enter' || e.key === '=') calc.evaluate();
       else if (e.key === 'Escape')    calc.clear();
@@ -310,16 +494,13 @@ export default function Calculator() {
     <>
       <div className="relative w-full h-screen flex items-center justify-center mesh-bg overflow-hidden">
 
-        {/* ── Canvas mouse trail (behind everything) ── */}
+        {/* ── Canvas mouse trail ── */}
         <canvas
           ref={canvasRef}
           style={{
-            position:      'absolute',
-            inset:         0,
-            width:         '100%',
-            height:        '100%',
-            pointerEvents: 'none',
-            zIndex:        0,
+            position: 'absolute', inset: 0,
+            width: '100%', height: '100%',
+            pointerEvents: 'none', zIndex: 0,
           }}
         />
 
@@ -336,174 +517,208 @@ export default function Calculator() {
 
         {/* ── Soft radial glow blobs ── */}
         <div className="absolute inset-0 pointer-events-none overflow-hidden" style={{ zIndex: 1 }}>
-          <motion.div
-            className="absolute rounded-full"
-            style={{
-              width: 500, height: 500,
-              background: 'radial-gradient(circle, rgba(244,114,182,0.22) 0%, transparent 70%)',
-              top: '-10%', left: '-5%',
-            }}
+          <motion.div className="absolute rounded-full"
+            style={{ width: 500, height: 500, background: 'radial-gradient(circle, rgba(244,114,182,0.22) 0%, transparent 70%)', top: '-10%', left: '-5%' }}
             animate={{ x: [0, 40, 0], y: [0, 30, 0] }}
             transition={{ duration: 14, repeat: Infinity, ease: 'easeInOut' }}
           />
-          <motion.div
-            className="absolute rounded-full"
-            style={{
-              width: 450, height: 450,
-              background: 'radial-gradient(circle, rgba(192,132,252,0.2) 0%, transparent 70%)',
-              bottom: '-8%', right: '-5%',
-            }}
+          <motion.div className="absolute rounded-full"
+            style={{ width: 450, height: 450, background: 'radial-gradient(circle, rgba(192,132,252,0.2) 0%, transparent 70%)', bottom: '-8%', right: '-5%' }}
             animate={{ x: [0, -35, 0], y: [0, -25, 0] }}
             transition={{ duration: 16, repeat: Infinity, ease: 'easeInOut' }}
           />
-          <motion.div
-            className="absolute rounded-full"
-            style={{
-              width: 300, height: 300,
-              background: 'radial-gradient(circle, rgba(251,207,232,0.3) 0%, transparent 70%)',
-              top: '40%', left: '40%',
-              transform: 'translate(-50%,-50%)',
-            }}
+          <motion.div className="absolute rounded-full"
+            style={{ width: 300, height: 300, background: 'radial-gradient(circle, rgba(251,207,232,0.3) 0%, transparent 70%)', top: '40%', left: '40%', transform: 'translate(-50%,-50%)' }}
             animate={{ scale: [1, 1.2, 1], opacity: [0.5, 0.8, 0.5] }}
             transition={{ duration: 10, repeat: Infinity, ease: 'easeInOut' }}
           />
         </div>
 
-        {/* ── Calculator card ── */}
-        <motion.div
-          className="calc-glass relative rounded-3xl"
-          style={{ width: 360, padding: '28px 24px 24px', zIndex: 2 }}
-          initial={{ opacity: 0, y: 40, scale: 0.9 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          transition={{ type: 'spring', stiffness: 200, damping: 22, delay: 0.1 }}
-        >
-          {/* ── Bunny sticker peaking over top ── */}
+        {/* ── Calc card + History panel side-by-side ── */}
+        <div style={{ display: 'flex', alignItems: 'flex-start', gap: 16, position: 'relative', zIndex: 2 }}>
+
+          {/* ── Calculator card ── */}
           <motion.div
-            className="bunny-sticker absolute"
-            style={{
-              top: -72, left: '50%', transform: 'translateX(-50%)',
-              width: 120, zIndex: 10, pointerEvents: 'none',
-            }}
-            initial={{ y: -20, opacity: 0 }}
-            animate={{ y: 0,   opacity: 1 }}
-            transition={{ type: 'spring', stiffness: 180, damping: 16, delay: 0.5 }}
+            className="calc-glass relative rounded-3xl"
+            style={{ width: 360, padding: '28px 24px 24px' }}
+            initial={{ opacity: 0, y: 40, scale: 0.9 }}
+            animate={{ opacity: 1, y: 0,  scale: 1   }}
+            transition={{ type: 'spring', stiffness: 200, damping: 22, delay: 0.1 }}
           >
+            {/* ── Bunny sticker peaking over top ── */}
             <motion.div
-              animate={{ y: [0, -5, 0] }}
-              transition={{ duration: 3.5, repeat: Infinity, ease: 'easeInOut' }}
+              className="bunny-sticker absolute"
+              style={{ top: -72, left: '50%', transform: 'translateX(-50%)', width: 120, zIndex: 10, pointerEvents: 'none' }}
+              initial={{ y: -20, opacity: 0 }}
+              animate={{ y: 0,   opacity: 1 }}
+              transition={{ type: 'spring', stiffness: 180, damping: 16, delay: 0.5 }}
             >
-              <BunnySvg />
+              <motion.div animate={{ y: [0, -5, 0] }} transition={{ duration: 3.5, repeat: Infinity, ease: 'easeInOut' }}>
+                <BunnySvg />
+              </motion.div>
             </motion.div>
+
+            {/* ── Card top accent line ── */}
+            <div className="absolute top-0 left-8 right-8 h-px rounded-full"
+              style={{ background: 'linear-gradient(90deg, transparent, rgba(255,255,255,0.9), transparent)' }}
+            />
+
+            {/* ── Display panel ── */}
+            <div className="display-panel rounded-2xl mb-4 px-5 py-4" style={{ minHeight: 110 }}>
+              <div className="text-right" style={{ minHeight: 22 }}>
+                <AnimatePresence mode="popLayout">
+                  <motion.span
+                    key={calc.equation}
+                    className="text-sm font-light tracking-wide"
+                    style={{ color: 'rgba(255,182,213,0.9)', fontFamily: 'Outfit, sans-serif' }}
+                    initial={{ opacity: 0, y: -8 }}
+                    animate={{ opacity: 1, y: 0  }}
+                    exit={{ opacity: 0,    y: 8  }}
+                    transition={{ duration: 0.2 }}
+                  >
+                    {calc.equation || ' '}
+                  </motion.span>
+                </AnimatePresence>
+              </div>
+              <div className="text-right mt-1">
+                <AnimatePresence mode="popLayout">
+                  <motion.span
+                    key={calc.display}
+                    className="number-glow font-display font-semibold"
+                    style={{
+                      color: '#fff', fontSize: displayFontSize,
+                      lineHeight: 1.1, display: 'block',
+                      letterSpacing: '-1px', fontFamily: 'Outfit, sans-serif',
+                      wordBreak: 'break-all',
+                    }}
+                    initial={{ opacity: 0, y: 12,  scale: 0.95 }}
+                    animate={{ opacity: 1, y: 0,   scale: 1    }}
+                    exit={{ opacity: 0,    y: -12, scale: 1.05 }}
+                    transition={{ type: 'spring', stiffness: 380, damping: 30 }}
+                  >
+                    {Number(calc.display) !== 0 || calc.display === '0'
+                      ? calc.display.includes('.')
+                        ? calc.display
+                        : calc.display === 'Error' || calc.display === '∞'
+                          ? calc.display
+                          : Number(calc.display).toLocaleString('en-US', {
+                              maximumFractionDigits: 0,
+                              useGrouping: !calc.display.includes('e'),
+                            })
+                      : calc.display}
+                  </motion.span>
+                </AnimatePresence>
+              </div>
+            </div>
+
+            {/* ── Button grid — click delegate spawns bunny ── */}
+            <div
+              className="grid grid-cols-4 gap-3"
+              onClick={(e) => spawnBunny(e.clientX, e.clientY)}
+            >
+              {/* Row 1 */}
+              <CalcButton label="AC"  onClick={calc.clear}                     variant="function" />
+              <CalcButton label="+/−" onClick={calc.toggleSign}                variant="function" />
+              <CalcButton label="%"   onClick={calc.percentage}                variant="function" />
+              <CalcButton label="÷"   onClick={() => calc.handleOperator('÷')} variant="operator"
+                active={calc.operator === '÷' && calc.waitNext} />
+
+              {/* Row 2 */}
+              <CalcButton label="7" onClick={() => calc.inputDigit('7')} />
+              <CalcButton label="8" onClick={() => calc.inputDigit('8')} />
+              <CalcButton label="9" onClick={() => calc.inputDigit('9')} />
+              <CalcButton label="×" onClick={() => calc.handleOperator('×')} variant="operator"
+                active={calc.operator === '×' && calc.waitNext} />
+
+              {/* Row 3 */}
+              <CalcButton label="4" onClick={() => calc.inputDigit('4')} />
+              <CalcButton label="5" onClick={() => calc.inputDigit('5')} />
+              <CalcButton label="6" onClick={() => calc.inputDigit('6')} />
+              <CalcButton label="−" onClick={() => calc.handleOperator('−')} variant="operator"
+                active={calc.operator === '−' && calc.waitNext} />
+
+              {/* Row 4 */}
+              <CalcButton label="1" onClick={() => calc.inputDigit('1')} />
+              <CalcButton label="2" onClick={() => calc.inputDigit('2')} />
+              <CalcButton label="3" onClick={() => calc.inputDigit('3')} />
+              <CalcButton label="+" onClick={() => calc.handleOperator('+')} variant="operator"
+                active={calc.operator === '+' && calc.waitNext} />
+
+              {/* Row 5 — backspace replaces the wide-0 slot; 0 is now normal width */}
+              <CalcButton label="⌫" onClick={calc.backspace} variant="function" />
+              <CalcButton label="0" onClick={() => calc.inputDigit('0')} />
+              <CalcButton label="." onClick={calc.inputDecimal} />
+              <CalcButton label="=" onClick={calc.evaluate} variant="equals" />
+            </div>
+
+            {/* ── Footer: history toggle + brand label ── */}
+            <div style={{ marginTop: 16, display: 'grid', gridTemplateColumns: '1fr auto 1fr', alignItems: 'center' }}>
+              {/* History toggle button */}
+              <div>
+                <motion.button
+                  onClick={() => setShowHistory(h => !h)}
+                  whileHover={{ scale: 1.06 }}
+                  whileTap={{ scale: 0.93 }}
+                  transition={{ type: 'spring', stiffness: 400, damping: 25 }}
+                  style={{
+                    background:   showHistory ? 'rgba(244,114,182,0.28)' : 'rgba(255,255,255,0.13)',
+                    border:       `1px solid ${showHistory ? 'rgba(244,114,182,0.45)' : 'rgba(255,255,255,0.25)'}`,
+                    borderRadius: 10,
+                    padding:      '5px 10px',
+                    display:      'flex',
+                    alignItems:   'center',
+                    gap:          5,
+                    cursor:       'pointer',
+                    boxShadow:    showHistory ? '0 0 12px rgba(244,114,182,0.25)' : 'none',
+                    transition:   'box-shadow 0.2s',
+                  }}
+                >
+                  <span style={{ fontSize: 13 }}>🕐</span>
+                  <span style={{
+                    fontFamily:    'Outfit, sans-serif',
+                    fontSize:      10,
+                    fontWeight:    600,
+                    letterSpacing: '0.06em',
+                    textTransform: 'uppercase',
+                    color:         showHistory ? '#be185d' : '#9d174d',
+                  }}>
+                    {calc.history.length > 0 ? `${calc.history.length}` : 'Log'}
+                  </span>
+                </motion.button>
+              </div>
+
+              {/* Brand label — centred by the grid */}
+              <span style={{
+                fontFamily:    'Outfit, sans-serif',
+                fontSize:      11,
+                fontWeight:    500,
+                letterSpacing: '0.18em',
+                textTransform: 'uppercase',
+                color:         '#be185d',
+              }}>
+                ✦ bunny calc ✦
+              </span>
+
+              {/* Spacer mirrors the button column */}
+              <div />
+            </div>
+
+            {/* ── Corner sparkles on card ── */}
+            <div className="absolute top-3 left-4 text-lg opacity-40"  style={{ color: '#f9a8d4' }}>✦</div>
+            <div className="absolute top-3 right-4 text-lg opacity-40" style={{ color: '#d8b4fe' }}>✦</div>
           </motion.div>
 
-          {/* ── Card top accent line ── */}
-          <div
-            className="absolute top-0 left-8 right-8 h-px rounded-full"
-            style={{ background: 'linear-gradient(90deg, transparent, rgba(255,255,255,0.9), transparent)' }}
-          />
-
-          {/* ── Display panel ── */}
-          <div className="display-panel rounded-2xl mb-4 px-5 py-4" style={{ minHeight: 110 }}>
-            <div className="text-right" style={{ minHeight: 22 }}>
-              <AnimatePresence mode="popLayout">
-                <motion.span
-                  key={calc.equation}
-                  className="text-sm font-light tracking-wide"
-                  style={{ color: 'rgba(255,182,213,0.65)', fontFamily: 'Outfit, sans-serif' }}
-                  initial={{ opacity: 0, y: -8 }}
-                  animate={{ opacity: 1, y: 0  }}
-                  exit={{ opacity: 0, y: 8 }}
-                  transition={{ duration: 0.2 }}
-                >
-                  {calc.equation || ' '}
-                </motion.span>
-              </AnimatePresence>
-            </div>
-
-            <div className="text-right mt-1">
-              <AnimatePresence mode="popLayout">
-                <motion.span
-                  key={calc.display}
-                  className="number-glow font-display font-semibold"
-                  style={{
-                    color: '#fff', fontSize: displayFontSize,
-                    lineHeight: 1.1, display: 'block',
-                    letterSpacing: '-1px', fontFamily: 'Outfit, sans-serif',
-                    wordBreak: 'break-all',
-                  }}
-                  initial={{ opacity: 0, y: 12,  scale: 0.95 }}
-                  animate={{ opacity: 1, y: 0,   scale: 1    }}
-                  exit={{ opacity: 0,    y: -12, scale: 1.05 }}
-                  transition={{ type: 'spring', stiffness: 380, damping: 30 }}
-                >
-                  {Number(calc.display) !== 0 || calc.display === '0'
-                    ? calc.display.includes('.')
-                      ? calc.display
-                      : calc.display === 'Error' || calc.display === '∞'
-                        ? calc.display
-                        : Number(calc.display).toLocaleString('en-US', {
-                            maximumFractionDigits: 0,
-                            useGrouping: !calc.display.includes('e'),
-                          })
-                    : calc.display}
-                </motion.span>
-              </AnimatePresence>
-            </div>
-          </div>
-
-          {/* ── Button grid — click delegate spawns bunny ── */}
-          <div
-            className="grid grid-cols-4 gap-3"
-            onClick={(e) => spawnBunny(e.clientX, e.clientY)}
-          >
-            {/* Row 1 */}
-            <CalcButton label="AC"  onClick={calc.clear}                     variant="function" />
-            <CalcButton label="+/−" onClick={calc.toggleSign}                variant="function" />
-            <CalcButton label="%"   onClick={calc.percentage}                variant="function" />
-            <CalcButton label="÷"   onClick={() => calc.handleOperator('÷')} variant="operator"
-              active={calc.operator === '÷' && calc.waitNext} />
-
-            {/* Row 2 */}
-            <CalcButton label="7" onClick={() => calc.inputDigit('7')} />
-            <CalcButton label="8" onClick={() => calc.inputDigit('8')} />
-            <CalcButton label="9" onClick={() => calc.inputDigit('9')} />
-            <CalcButton label="×" onClick={() => calc.handleOperator('×')} variant="operator"
-              active={calc.operator === '×' && calc.waitNext} />
-
-            {/* Row 3 */}
-            <CalcButton label="4" onClick={() => calc.inputDigit('4')} />
-            <CalcButton label="5" onClick={() => calc.inputDigit('5')} />
-            <CalcButton label="6" onClick={() => calc.inputDigit('6')} />
-            <CalcButton label="−" onClick={() => calc.handleOperator('−')} variant="operator"
-              active={calc.operator === '−' && calc.waitNext} />
-
-            {/* Row 4 */}
-            <CalcButton label="1" onClick={() => calc.inputDigit('1')} />
-            <CalcButton label="2" onClick={() => calc.inputDigit('2')} />
-            <CalcButton label="3" onClick={() => calc.inputDigit('3')} />
-            <CalcButton label="+" onClick={() => calc.handleOperator('+')} variant="operator"
-              active={calc.operator === '+' && calc.waitNext} />
-
-            {/* Row 5 */}
-            <CalcButton label="0" onClick={() => calc.inputDigit('0')} wide />
-            <CalcButton label="." onClick={calc.inputDecimal} />
-            <CalcButton label="=" onClick={calc.evaluate} variant="equals" />
-          </div>
-
-          {/* ── Bottom decorative label ── */}
-          <div className="mt-4 text-center">
-            <span
-              className="text-xs font-medium tracking-widest uppercase"
-              style={{ color: 'rgba(244,114,182,0.6)', fontFamily: 'Outfit, sans-serif' }}
-            >
-              ✦ bunny calc ✦
-            </span>
-          </div>
-
-          {/* ── Corner sparkles on card ── */}
-          <div className="absolute top-3 left-4 text-lg opacity-40"  style={{ color: '#f9a8d4' }}>✦</div>
-          <div className="absolute top-3 right-4 text-lg opacity-40" style={{ color: '#d8b4fe' }}>✦</div>
-        </motion.div>
+          {/* ── History panel (slides in to the right) ── */}
+          <AnimatePresence>
+            {showHistory && (
+              <HistoryPanel
+                history={calc.history}
+                onLoad={(val) => { calc.loadResult(val); }}
+                onClear={calc.clearHistory}
+              />
+            )}
+          </AnimatePresence>
+        </div>
       </div>
 
       {/* ── Bunny click pop-ups (fixed, above all layers) ── */}
